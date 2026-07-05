@@ -1,0 +1,17 @@
+micronaut:
+  application:
+    name: payment-service
+
+  router:
+    static-resources:
+      swagger-ui:
+        mapping: /swagger-ui/**
+        paths: classpath:META-INF/swagger/views/swagger-ui
+
+      swagger:
+        mapping: /swagger/**
+        paths: classpath:META-INF/swagger
+
+
+gateway:
+  ambassador-url: ${GATEWAY_AMBASSADOR_URL:`http://localhost:9000`}

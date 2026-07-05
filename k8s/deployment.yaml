@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  labels:
+    app: payment-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      containers:
+        # Container principal: só sabe conversar com "localhost:9000".
+        - name: payment-service
+          image: payment-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: GATEWAY_AMBASSADOR_URL
+              value: "http://localhost:9000"
+          readinessProbe:
+            httpGet:
+              path: /payments
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+        # Ambassador: sidecar no MESMO Pod, portanto na MESMA rede
+        # (compartilha localhost com o container acima). É ele quem
+        # sabe onde está o gateway real e como falar com ele.
+        - name: gateway-ambassador
+          image: payment-ambassador:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9000
+          volumeMounts:
+            - name: ambassador-config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 9000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+      volumes:
+        - name: ambassador-config
+          configMap:
+            name: ambassador-nginx-config
